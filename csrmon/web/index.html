@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CSR Network Monitor</title>
-<meta name="description" content="CKB Service Runner (CSR) runs beside your CKB full node: a private node dashboard today, a public reputation from day one, and a seat in the revenue layer for CKB nodes.">
+<meta name="description" content="The CKB Service Runner (CSR) is an open-source companion for CKB full nodes. It provides a private dashboard and turns independent nodes into a decentralised, ranked network that apps can trust to run services.">
 <meta property="og:title" content="CSR Network Monitor">
 <meta property="og:description" content="Run a CKB full node? Put it on the map. Install CKB Service Runner beside your node and join the revenue layer for CKB nodes.">
 <meta property="og:type" content="website">
@@ -46,7 +46,7 @@
       <div class="hero-copy">
         <p class="eyebrow">CKB Service Runner · <span id="network-name">mainnet</span></p>
         <h1>A Revenue Layer <em>for CKB Nodes</em></h1>
-        <p class="lede only-mainnet">CKB Service Runner (CSR) installs next to your node in a few minutes. You get a private dashboard for your node today, a public reputation from the first hour, and a seat in the revenue layer for CKB nodes when the Service Runtime opens on mainnet.</p>
+        <p class="lede only-mainnet">The CKB Service Runner (CSR) is an open-source companion for CKB full nodes. It provides a private dashboard and turns independent nodes into a decentralised, ranked network that apps can trust to run services.</p>
         <p class="lede only-testnet">On testnet the Service Runtime already runs. Install CSR beside a testnet node, take test jobs, and help shape the revenue layer for CKB nodes before it reaches mainnet.</p>
         <div class="cta">
           <a class="btn btn-primary" href="https://talk.nervos.org/t/a-revenue-layer-for-ckb-nodes/10734">Read the idea on Nervos Talk</a>
@@ -169,7 +169,7 @@
         </a>
         <ol class="win-steps">
           <li><b>Unzip the file.</b> Right-click the downloaded zip, choose <i>Extract All</i>. Do not run anything from inside the zip.</li>
-          <li><b>Double-click <code>install.cmd</code></b> and allow the Administrator prompt. The beta is not code-signed, so SmartScreen may warn: click <i>More info</i>, then <i>Run anyway</i>.</li>
+          <li><b>Double-click <code>install.cmd</code></b> and allow the Administrator prompt. The beta is not code-signed yet (see the <a href="#code-signing">code signing policy</a>), so SmartScreen may warn: click <i>More info</i>, then <i>Run anyway</i>.</li>
           <li><b>Let it find your node.</b> The installer locates <code>ckb.exe</code> or Neuron's node, proves the node identity and asks you to choose a dashboard password.</li>
           <li><b>Open your dashboard.</b> It opens in your browser at the end: <code>127.0.0.1:8140</code> for mainnet, <code>:8130</code> for testnet. Later: Start menu, <i>CSR</i>, <i>CSR Dashboard</i>.</li>
         </ol>
@@ -198,6 +198,18 @@
         <a class="btn btn-ghost" href="https://github.com/ckb-service-runner/ckb-service-runner#readme">Install guide on GitHub</a>
       </aside>
     </div>
+
+    <section id="code-signing" class="signing" aria-labelledby="signing-title">
+      <h3 id="signing-title" class="h3">Code signing policy</h3>
+      <p>CSR is applying to the SignPath Foundation open-source programme. Once approved, Windows releases will use free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>. Until the first signed release, the Windows download is not code-signed.</p>
+      <ul>
+        <li><b>What is signed:</b> the Windows files of the CSR runner (<code>csr.exe</code>, <code>install.ps1</code>, <code>uninstall.ps1</code>), built by GitHub Actions from the tagged source in the <a href="https://github.com/ckb-service-runner/ckb-service-runner">ckb-service-runner repository</a>. Only the project's own code is signed with the project's certificate.</li>
+        <li><b>Committers and reviewers:</b> <a href="https://github.com/ckb-service-runner/">members of the ckb-service-runner team</a> (Patrick Sawyer, project owner). Changes from others are reviewed by a team member before they are merged.</li>
+        <li><b>Approvers:</b> Patrick Sawyer approves every signing request by hand.</li>
+        <li><b>Privacy:</b> see the <a href="privacypolicy">privacy policy</a> for what CSR sends to the monitor and what the monitor stores and publishes.</li>
+      </ul>
+      <p class="muted small">Every release also has a <code>SHA256SUMS</code> file signed with the CSR release key and a GitHub build attestation, so you can check a download without trusting this page.</p>
+    </section>
   </section>
 
   <section id="faq" class="band" aria-labelledby="faq-title">
@@ -214,7 +226,7 @@
         </details>
         <details>
           <summary>What does the monitor publish about my node?</summary>
-          <p>A runner ID, its score, availability, country and network operator (ASN). Never your IP address, city or exact location: map dots stand for 2° areas.</p>
+          <p>A runner ID, its score, availability, country and network operator (ASN). Never your IP address, city or exact location: map dots stand for 2° areas. The monitor does not store your IP address either. Details: <a href="privacypolicy#what-the-monitor-stores">what the monitor stores</a>.</p>
         </details>
         <details>
           <summary>Does it open my node to the internet?</summary>
@@ -253,7 +265,7 @@
 <footer class="site-footer">
   <div class="wrap foot-in">
     <p>CSR Network Monitor <span id="mon-version"></span> · monitor key <code id="mon-key">–</code></p>
-    <p><a href="https://github.com/ckb-service-runner/csr-network-monitor">Monitor source</a> · <a href="https://github.com/ckb-service-runner/ckb-service-runner">Runner source</a> · <a href="https://talk.nervos.org/t/a-revenue-layer-for-ckb-nodes/10734">Nervos Talk</a> · <a href="https://t.me/ckbrunner">Telegram</a></p>
+    <p><a href="privacypolicy">Privacy policy</a> · <a href="#code-signing">Code signing policy</a> · <a href="https://github.com/ckb-service-runner/csr-network-monitor">Monitor source</a> · <a href="https://github.com/ckb-service-runner/ckb-service-runner">Runner source</a> · <a href="https://talk.nervos.org/t/a-revenue-layer-for-ckb-nodes/10734">Nervos Talk</a> · <a href="https://t.me/ckbrunner">Telegram</a></p>
   </div>
 </footer>
 </body>

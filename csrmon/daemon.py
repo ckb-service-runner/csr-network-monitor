@@ -82,7 +82,7 @@ class Daemon:
                 self.prober.set_peers(peers)
                 for res in self.prober.discover(self.discovery.due(peers, now), now):
                     if res.get("result") == "ok":
-                        log.info("discovered CSR node %s at %s", res["node_id"], res["endpoint"])
+                        log.info("discovered CSR node %s", res["node_id"])
                 for res in self.prober.discover(self.discovery.registered(now), now):
                     if res.get("result") == "ok":
                         log.info("registered CSR node %s answers at its endpoint", res["node_id"])

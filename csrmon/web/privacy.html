@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · CSR Network Monitor</title>
+<meta name="description" content="What the CSR Network Monitor and this website collect, store and publish, for how long, and your rights.">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="./" aria-label="CKB Service Runner, back to the monitor">
+      <img class="brand-mark" src="static/csr-logo.webp" width="32" height="32" alt="">
+      <span>CKB Service Runner <b>(CSR)</b></span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="./#network">Network</a>
+      <a href="./#install">Install</a>
+      <a href="./#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap doc">
+  <h1 class="h2">Privacy policy</h1>
+  <p class="muted">Last updated 28 November 2026. Applies to this website (mainnet and testnet pages) and to the CSR Network Monitor service that CSR runners talk to.</p>
+
+  <h2 id="controller">Who is responsible</h2>
+  <p>Patrick Sawyer, Berlin, Germany. Email: <a href="mailto:psawyer@gmx.de">psawyer@gmx.de</a>. CSR is an independent, volunteer open-source project; there is no company behind it.</p>
+
+  <h2 id="website">Visiting this website</h2>
+  <ul>
+    <li>No cookies, no analytics, no tracking, no advertising. The page loads nothing from third parties: no fonts, scripts or images from other servers. Its content comes from this monitor's own API.</li>
+    <li>To deliver a page, the server necessarily processes your IP address. It keeps <b>no access logs</b>. To limit abuse, the monitor counts requests per IP address in memory for about a minute; the count is never written to disk.</li>
+    <li>Hosting: the reverse proxy runs on a rented server in Germany; the monitor itself runs on a server operated by the project in Germany. DNS is at Cloudflare in "DNS only" mode, so your requests do not pass through Cloudflare.</li>
+    <li>Links to GitHub, Nervos Talk, Telegram or SignPath take you to those sites; their own privacy policies apply there.</li>
+  </ul>
+
+  <h2 id="runner">What a CSR runner sends to the monitor</h2>
+  <p>Only operators who install CSR and keep it running send data. Every 10 minutes the runner answers a signed challenge with:</p>
+  <ul>
+    <li>its runner ID and service public key, and its CKB node's peer ID and P2P public key (to prove it is a real full node);</li>
+    <li>the node's state: tip number and hash, a block hash, sync state, uptime, number of outbound peers;</li>
+    <li>the CSR and CKB versions and the connection mode (outbound or inbound);</li>
+    <li>for <b>inbound</b> runners only: the endpoint address where the monitor can reach the runner, and its P2P port.</li>
+  </ul>
+  <p>Registered runners also have public on-chain data (a registry cell and a Nervos DAO deposit), which the monitor reads from the CKB chain.</p>
+  <p>The private dashboard stays on the operator's own machine at <code>127.0.0.1</code>. Nothing from it is sent anywhere apart from the data listed here.</p>
+
+  <h2 id="what-the-monitor-stores">What the monitor stores</h2>
+  <p>The IP address a runner connects from is used in memory only, to look up its country, region, network operator (ASN) and a coarse location (a 2° grid cell, about 200 km). <b>The IP address is not stored</b>, and neither is a city or an exact location. Country and ASN are needed to keep the network diverse.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Data</th><th>Why</th><th>Kept for</th></tr></thead>
+    <tbody>
+      <tr><td>Runner record: runner ID, service key, peer ID, P2P key, mode, first and last seen, status, flags, country, region, ASN, 2° cell, CSR and CKB version, registration outpoint</td><td>Ranking and map</td><td>While the runner exists; hidden after 30 days without an answer (see below)</td></tr>
+      <tr><td>Endpoint address (inbound runners only; it can contain a public IP)</td><td>Needed to reach the runner</td><td>While the runner is in inbound mode; never published</td></tr>
+      <tr><td>Individual checks: time, result, failure reason, latency, tip, lag, sync state, peers, country, ASN; daily block checks over P2P</td><td>Availability score</td><td>90 days</td></tr>
+      <tr><td>Daily statistics per runner (checks passed, sync, median lag and peers, daily score)</td><td>30- and 365-day availability, runner age</td><td>As long as the project runs</td></tr>
+      <tr><td>Other CKB nodes found on the public P2P network: a salted hash of their IP address, their node ID, the time of the last try</td><td>Not asking the same node again too often</td><td>The salt is replaced every 30 days and the table is cleared, so old hashes can't be linked</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="published">What is published</h2>
+  <ul>
+    <li>On this website and in the public API: runner ID, rank, score and availability figures, status, first and last seen, service public key, peer ID, connection mode, registration outpoint, country, region, ASN, the 2° map cell, CSR and CKB version, and the result of the latest checks. Never the IP address, the endpoint, a city or an exact location.</li>
+    <li>On the CKB blockchain, once a week: a summary per ranked runner (runner ID, score, availability, country, ASN, flags). Data on a public blockchain is permanent and <b>cannot be deleted</b> by anyone, including us.</li>
+  </ul>
+
+  <h2 id="choices">Your choices</h2>
+  <ul>
+    <li>Stop or uninstall CSR, or switch off joining the ranking in the runner's settings (see the runner's README). The runner then sends nothing more.</li>
+    <li>A runner that stops answering becomes inactive after 3 days (not ranked, shown greyed out) and is hidden from the website and the totals after 30 days. Its history stays in the database so that its age and record come back if it returns.</li>
+    <li>To have a runner's data deleted from the monitor's database, email us with the runner ID. Data already written to the CKB chain stays there.</li>
+  </ul>
+
+  <h2 id="legal">Legal basis and your rights</h2>
+  <p>Runner data is processed because operators choose to join a public reputation network for CKB nodes, on the basis of legitimate interest (Art. 6(1)(f) GDPR): running and securing that network and keeping it diverse. Website requests are processed to deliver the page and protect the service (same basis).</p>
+  <p>You have the right to access, rectification, erasure, restriction of processing, data portability and objection (Art. 15–21 GDPR). Email us for any of these. You can also complain to a data protection authority; in Berlin this is the Berliner Beauftragte für Datenschutz und Informationsfreiheit.</p>
+  <p>The software is open source, so you can check what it does: <a href="https://github.com/ckb-service-runner/csr-network-monitor">monitor source</a>, <a href="https://github.com/ckb-service-runner/ckb-service-runner">runner source</a>.</p>
+
+  <h2 id="changes">Changes</h2>
+  <p>We update this page when the monitor changes what it collects. The date at the top shows the last change.</p>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot-in">
+    <p><a href="./">Back to the CSR Network Monitor</a></p>
+    <p><a href="./#code-signing">Code signing policy</a> · <a href="https://github.com/ckb-service-runner/csr-network-monitor">Monitor source</a> · <a href="https://github.com/ckb-service-runner/ckb-service-runner">Runner source</a></p>
+  </div>
+</footer>
+</body>
+</html>

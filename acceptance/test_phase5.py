@@ -307,7 +307,7 @@ def test_push_flow(tmp_path):
     [row] = st.probes(rid)
     assert row["mode"] == "push" and row["slot"] == S // I and row["result"] == "ok"
     assert row["country"] == "DE" and row["asn"] == 3320
-    assert row["ip_hash"] == geo.ip_hash(GEO_IP, b"salt")
+    assert row["ip_hash"] is None  # no IP hash per probe (#14)
     r = st.get_runner(rid)
     assert r["country"] == "DE" and r["region"] == "EU" and r["asn"] == 3320
 

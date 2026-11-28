@@ -287,3 +287,21 @@ Full list in the runner repository, `docs/decisions.md`. For the monitor:
 - No match: the line `#runner-hint` appears under the filter. Typing in the filter afterwards clears the highlight
   and the hint and works as before. The filter logic is now one function (`applyFilter`). No new URLs or inline scripts.
 - Documented in README.md.
+
+## D48 – privacy policy and code signing policy (28 Nov 2026, open items #14 and #19)
+
+- Needed for the SignPath Foundation application (Authenticode for the Windows runner): the download page must mention
+  SignPath and carry a "Code signing policy"; the application links a privacy policy.
+- Both monitors serve `privacy.html` at `/privacypolicy` (and `/privacypolicy/`). The page uses relative paths like the
+  landing page, so it works under `/mainnet/` and `/testnet/`; with one hostname, Caddy redirects `/privacypolicy` to
+  `/mainnet/privacypolicy` (`deploy/Caddyfile.example`). No script on the page. Contact: psawyer@gmx.de.
+- Landing page: new mainnet lede ("The CKB Service Runner (CSR) is an open-source companion …", also the meta
+  description), a `#code-signing` section in the install part (applying to the programme; after approval: free code
+  signing provided by SignPath.io, certificate by SignPath Foundation; what is signed; committers/reviewers;
+  approver; privacy link), links in the Windows steps, the FAQ and the footer. The SmartScreen note stays until the
+  first signed release. Plain links to `signpath.io` and `signpath.org` are allowed like the other external links
+  (changed tests: `test_phase9.py`, `map/test_map_page.py`).
+- #14 data minimisation: probes no longer store `ip_hash` (the column stays; older values are set to NULL at start);
+  the discovery salt is replaced every `DISCOVERY_SALT_DAYS` (30) days, which also clears the back-off cache; the
+  discovery log line no longer prints the endpoint. "What the monitor stores" in the README. Changed tests:
+  `test_v2_csrprobe.py`, `test_phase5.py` (probe `ip_hash` is None). New tests: `acceptance/mon-privacy-signing/`.

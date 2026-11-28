@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 import statistics
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from . import geo
@@ -50,6 +51,9 @@ create table if not exists discovery(
   ip_hash text primary key, node_id text, last_try integer, last_ok integer);
 create table if not exists meta(key text primary key, value text);
 """
+
+# the discovery salt is replaced (and the back-off cache cleared) this often (#14)
+DISCOVERY_SALT_DAYS = 30
 
 _STATUSES = ("active", "opted_out", "deregistered")
 _PROBE_RESULTS = ("ok", "fail", "excluded")
@@ -107,6 +111,8 @@ class Store:
             cols = {r[1] for r in self._con.execute("pragma table_info(probes)")}
             if "p2p_verified" not in cols:
                 self._con.execute("ALTER TABLE probes ADD COLUMN p2p_verified INTEGER")
+            # no IP hash per probe any more (#14): clear what older versions wrote
+            self._con.execute("update probes set ip_hash=null where ip_hash is not null")
             rcols = {r[1] for r in self._con.execute("pragma table_info(runners)")}
             for col in ("loc_lat", "loc_lon", "identity_proven_at"):
                 if col not in rcols:
@@ -287,12 +293,18 @@ class Store:
             return None
         return {"issued_at": r["issued_at"], "attestation": json.loads(r["attestation"])}
 
-    def _discovery_key(self, ip):
+    def _discovery_key(self, ip, now=None):
+        now = time.time() if now is None else now
         with self._lock:
             salt = self.get_meta("discovery_salt")
-            if salt is None:
+            since = self.get_meta("discovery_salt_at")
+            since = float(since) if since is not None else None
+            if salt is None or since is None or now - since >= DISCOVERY_SALT_DAYS * 86400:
+                # a new salt makes old hashes unlinkable; the table is only a back-off cache
                 salt = secrets.token_hex(32)
                 self.set_meta("discovery_salt", salt)
+                self.set_meta("discovery_salt_at", int(now))
+                self._con.execute("delete from discovery")
         return hashlib.sha256(bytes.fromhex(salt) + str(ip).encode()).hexdigest()
 
     def discovery_mark(self, ip, node_id, *, ts, ok):

@@ -258,7 +258,7 @@ def test_outbound_flow(tmp_path):
     assert r["first_seen"] == S + 32
     [probe] = st.probes(rid_of(3))
     assert probe["mode"] == "outbound" and probe["slot"] == S // I and probe["p2p_verified"] is True
-    assert probe["ip_hash"] == geo.ip_hash("5.1.2.3", b"salt")
+    assert probe["ip_hash"] is None  # no IP hash per probe (#14)
     assert do_checkin(p, node, S + 100) == (429, {"error": "slot_done"})
 
 

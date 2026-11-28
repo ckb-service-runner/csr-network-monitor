@@ -36,7 +36,7 @@ The instance name selects `/etc/csr-network-monitor/monitor-<name>.toml`. Run `@
 
 ## Hostnames and Caddy
 
-Each network has its own monitor process (`@testnet` on port 8480, `@mainnet` on 8481), and CSR's endpoints carry no network in the path. Two layouts work: **one hostname with a path per network** (D40, e.g. `https://csr-monitor.chainsolution.net/testnet` and `/mainnet`: Caddy strips the prefix with `handle_path`; the runner keeps the path of its monitor URL and the web page uses relative paths), or one hostname per network. Copy `deploy/Caddyfile.example` to `/etc/caddy/Caddyfile`, set your domain and reload. Caddy is a trusted proxy (`trusted_proxies`), the monitor then reads the client IP from `X-Forwarded-For`. Do not put a CDN proxy such as Cloudflare's orange cloud in front: the monitor would see the CDN's addresses instead of the runners' and record the wrong country and ASN (use "DNS only").
+Each network has its own monitor process (`@testnet` on port 8480, `@mainnet` on 8481), and CSR's endpoints carry no network in the path. Two layouts work: **one hostname with a path per network** (D40, e.g. `https://csr-monitor.chainsolution.net/testnet` and `/mainnet`: Caddy strips the prefix with `handle_path`; the runner keeps the path of its monitor URL and the web page uses relative paths), or one hostname per network. Copy `deploy/Caddyfile.example` to `/etc/caddy/Caddyfile`, set your domain and reload. With one hostname, `/privacypolicy` redirects to the mainnet monitor, which serves the privacy policy (both monitors serve it at `/privacypolicy`). Caddy is a trusted proxy (`trusted_proxies`), the monitor then reads the client IP from `X-Forwarded-For`. Do not put a CDN proxy such as Cloudflare's orange cloud in front: the monitor would see the CDN's addresses instead of the runners' and record the wrong country and ASN (use "DNS only").
 
 The monitor drops clients that stall (`http_timeout_s`, default 10) and answers `503` beyond `http_max_connections` (default 64) concurrent connections. These are last-resort limits: **also set request timeouts in the reverse proxy** (in Caddy: `servers { timeouts { read_header 10s read_body 20s } }`), because a proxy that buffers requests is what the monitor then talks to.
 
@@ -52,7 +52,7 @@ Probes, discovery and node RPC go through one helper (`csrmon/netutil.py`): prox
 
 ## Privacy
 
-The database file is created with mode 0600 (an existing file is tightened at start). The `discovery` table stores a salted hash of the peer IP, not the address. **`runners.endpoint` still holds the runners' endpoint addresses**, because the monitor needs them to probe. Keep the database (and its `-wal`/`-shm` files) private, readable by the service user only, and out of third-party or shared backups; encrypt backups.
+The database file is created with mode 0600 (an existing file is tightened at start). The `discovery` table stores a salted hash of the peer IP, not the address; its salt is replaced every 30 days and the table cleared. Probes store no IP hash (older rows are cleared at start). **`runners.endpoint` still holds the runners' endpoint addresses**, because the monitor needs them to probe. Keep the database (and its `-wal`/`-shm` files) private, readable by the service user only, and out of third-party or shared backups; encrypt backups.
 
 CSR nodes in inbound mode must be reachable on their **ping port 8131** (`POST /v1/challenge`); the monitor finds them through the P2P peers of its CKB node (`get_peers`). Nodes behind NAT use outbound mode and check in at the monitor's hostname.
 
@@ -93,7 +93,7 @@ Runners may publish an `endpoint` in their Registry v3 cell; the monitor then ch
 
 ## Geolocation
 
-Download the free **DB-IP Lite** country and ASN CSV files and point `geo_country_csv` / `geo_asn_csv` at them. **MaxMind GeoLite2** CSVs must first be converted to the same columns (`start_ip,end_ip,value…` as in the DB-IP files: country code, or ASN and organisation). Without files all runners have country `??`. Only a salted hash of a runner IP is stored; IPs and endpoints are never exposed.
+Download the free **DB-IP Lite** country and ASN CSV files and point `geo_country_csv` / `geo_asn_csv` at them. **MaxMind GeoLite2** CSVs must first be converted to the same columns (`start_ip,end_ip,value…` as in the DB-IP files: country code, or ASN and organisation). Without files all runners have country `??`. The runner IP is used in memory only and not stored; endpoints are never exposed. See "What the monitor stores" in the README.
 
 ## Map locations
 

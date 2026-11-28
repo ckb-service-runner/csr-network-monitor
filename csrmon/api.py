@@ -145,6 +145,8 @@ class Api:
     def _static(path):
         if path == "/":
             name = "index.html"
+        elif path in ("/privacypolicy", "/privacypolicy/"):
+            name = "privacy.html"
         elif path.startswith("/static/"):
             name = path[len("/static/"):]
             ext = os.path.splitext(name)[1]

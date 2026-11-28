@@ -147,7 +147,6 @@ class Prober:
         for k in _EVAL_KEYS:
             rec[k] = ev.get(k)
         if ip:
-            rec["ip_hash"] = geo_mod.ip_hash(ip, self.salt)
             if self.geo is not None:
                 g = self.geo.lookup(ip)
                 rec["country"], rec["asn"] = g["country"], g["asn"]
