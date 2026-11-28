@@ -31,14 +31,15 @@ def test_privacy_page_content():
     assert "cannot be deleted" in t  # on-chain summaries
     assert re.search(r'href="static/style\.css"', t)  # relative, works under /mainnet/ and /testnet/
     assert "<script" not in t
+    assert "signpath" not in t.lower() and "#code-signing" not in t
 
 
-def test_landing_page_links_and_signing():
+def test_landing_page_links_and_integrity():
     t = read("csrmon", "web", "index.html")
-    assert 'id="code-signing"' in t and "Code signing policy" in t
-    assert "Free code signing provided by" in t or "free code signing provided by" in t
-    assert 'href="https://signpath.io"' in t and 'href="https://signpath.org"' in t
-    assert "Approvers" in t and "Committers and reviewers" in t
+    # D49: SignPath Foundation declined (28 Nov), no SignPath wording until a certificate is granted
+    assert 'id="download-integrity"' in t and "Download integrity" in t
+    assert "signpath" not in t.lower() and 'id="code-signing"' not in t
+    assert "SHA256SUMS" in t and "gh attestation verify" in t
     assert t.count('href="privacypolicy') >= 2
     assert "SmartScreen" in t  # until the first signed release
     assert "is an open-source companion for CKB full nodes" in t

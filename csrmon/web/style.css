@@ -258,9 +258,9 @@ details .code { margin-bottom: 14px; }
 tr.runner-highlight td { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
 tr.runner-highlight td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
 
-/* code signing policy (D48) and privacy policy page */
-.signing { margin-top: 32px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-.signing ul { margin: 10px 0 10px 1.2em; display: grid; gap: 6px; }
+/* download integrity (D49) and privacy policy page */
+.integrity { margin-top: 32px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.integrity ul { margin: 10px 0 10px 1.2em; display: grid; gap: 6px; }
 .doc { max-width: 54rem; padding-block: clamp(32px, 5vw, 56px); }
 .doc h2 { font-size: var(--step-1); font-weight: 700; margin: 28px 0 8px; }
 .doc p, .doc li { line-height: 1.6; }

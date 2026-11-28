@@ -59,7 +59,7 @@ to look up country, region, ASN and a 2° map cell (about 200 km). The public pr
 | `discovery`: salted hash of crawled node IPs, node ID, last try | salt and table renewed every 30 days | never |
 
 The web page sets no cookies and loads nothing from other hosts; the request counter for rate limits is in memory only.
-The landing page carries the **code signing policy** (`#code-signing`, SignPath Foundation, D48).
+The landing page explains how to check a download (`#download-integrity`: signed `SHA256SUMS`, build attestation; no Authenticode signature yet, D49).
 
 ## Documentation
 

@@ -305,3 +305,13 @@ Full list in the runner repository, `docs/decisions.md`. For the monitor:
   the discovery salt is replaced every `DISCOVERY_SALT_DAYS` (30) days, which also clears the back-off cache; the
   discovery log line no longer prints the endpoint. "What the monitor stores" in the README. Changed tests:
   `test_v2_csrprobe.py`, `test_phase5.py` (probe `ip_hash` is None). New tests: `acceptance/mon-privacy-signing/`.
+
+## D49 – no SignPath wording after the declined application (28 Nov 2026)
+
+- The SignPath Foundation declined the application on 28 Nov 2026 (not enough public visibility yet; reapply once
+  adoption has grown). Their wording ("free code signing provided by SignPath.io …") may only be used by approved
+  projects, so the landing page's "Code signing policy" section (D48) becomes **Download integrity**
+  (`#download-integrity`): not Authenticode-signed yet, SmartScreen note, signed `SHA256SUMS`, GitHub build
+  attestation from 0.7.0, privacy link. No SignPath links on the site.
+- The privacy policy (`/privacypolicy`) and the new description stay. To reapply, restore the D48 section
+  (commit `fe09e1d`) with the "applying" wording.
