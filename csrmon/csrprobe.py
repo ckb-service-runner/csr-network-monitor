@@ -175,7 +175,6 @@ class CsrProber:
                "p2p_verified": peer_connected if result == "ok" else None}   # column name kept
         loc = None
         if ip:
-            rec["ip_hash"] = geo_mod.ip_hash(ip, self.salt)
             if self.geo is not None:
                 g = self.geo.lookup(ip)
                 rec["country"], rec["asn"] = g["country"], g["asn"]

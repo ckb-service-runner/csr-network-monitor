@@ -44,6 +44,23 @@ node --test acceptance/phase9_format.test.mjs
 
 The monitor page accepts `/?runner=<runner id>` (0x + 64 hex): it fills the runner filter, scrolls to the row and highlights it.
 
+## What the monitor stores
+
+The monitor stores **no IP address and no detailed location**. The IP a runner connects from is read in memory only,
+to look up country, region, ASN and a 2° map cell (about 200 km). The public privacy policy (`/privacypolicy`,
+`csrmon/web/privacy.html`) says the same for visitors and operators and must be kept in step with this list.
+
+| Data | Kept for | Published |
+|---|---|---|
+| `runners`: runner ID, service key, peer ID, P2P key, mode, first/last seen, status, flags, country, region, ASN, 2° cell, CSR/CKB version, registration outpoint | while the runner exists (inactive after 3 days, hidden after 30) | yes, except the P2P key |
+| `runners.endpoint` (inbound mode only, can contain a public IP) | while the runner is inbound | never |
+| `probes`, `p2p_checks`: time, result, reason, latency, tip, lag, sync, peers, country, ASN (no IP hash) | `probe_retention_days` (90) | latest result only |
+| `daily_stats`, `epochs` | no limit (ranking history) | yes; the weekly summary also on chain, permanently |
+| `discovery`: salted hash of crawled node IPs, node ID, last try | salt and table renewed every 30 days | never |
+
+The web page sets no cookies and loads nothing from other hosts; the request counter for rate limits is in memory only.
+The landing page carries the **code signing policy** (`#code-signing`, SignPath Foundation, D48).
+
 ## Documentation
 
 - [docs/INSTALL.md](docs/INSTALL.md) – installation, systemd, Caddy, forwarded topology
