@@ -204,7 +204,7 @@
       <p>The Windows files of the CSR runner (<code>csr.exe</code>, <code>install.ps1</code>, <code>uninstall.ps1</code>) are not Authenticode-signed yet, so SmartScreen may warn. You can still check that a download is genuine without trusting this page:</p>
       <ul>
         <li><b>Signed checksums:</b> every release has a <code>SHA256SUMS</code> file signed offline with the CSR release key; on Windows compare it with <code>Get-FileHash</code> (see "Check the download" above).</li>
-        <li><b>Build attestation:</b> from 0.7.0 on, releases are built by GitHub Actions from the tagged source in the <a href="https://github.com/ckb-service-runner/ckb-service-runner">ckb-service-runner repository</a> and carry a GitHub build attestation: <code>gh attestation verify &lt;file&gt; --repo ckb-service-runner/ckb-service-runner</code>.</li>
+        <li><b>Build attestation:</b> releases are built by GitHub Actions from the tagged source in the <a href="https://github.com/ckb-service-runner/ckb-service-runner">ckb-service-runner repository</a> and carry a GitHub build attestation: <code>gh attestation verify &lt;file&gt; --repo ckb-service-runner/ckb-service-runner</code>.</li>
       </ul>
       <p class="muted small">Authenticode signing is planned once the project qualifies for an open-source code signing certificate. What the monitor stores and publishes: <a href="privacypolicy">privacy policy</a>.</p>
     </section>

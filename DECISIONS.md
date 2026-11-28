@@ -312,6 +312,6 @@ Full list in the runner repository, `docs/decisions.md`. For the monitor:
   adoption has grown). Their wording ("free code signing provided by SignPath.io …") may only be used by approved
   projects, so the landing page's "Code signing policy" section (D48) becomes **Download integrity**
   (`#download-integrity`): not Authenticode-signed yet, SmartScreen note, signed `SHA256SUMS`, GitHub build
-  attestation from 0.7.0, privacy link. No SignPath links on the site.
+  attestation (version-neutral wording), privacy link. No SignPath links on the site.
 - The privacy policy (`/privacypolicy`) and the new description stay. To reapply, restore the D48 section
   (commit `fe09e1d`) with the "applying" wording.
