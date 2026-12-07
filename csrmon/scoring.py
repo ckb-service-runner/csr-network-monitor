@@ -57,7 +57,8 @@ def activity_days(config) -> dict:
 
 
 def stake_required(config) -> bool:
-    return bool(config.csr_registry_code_hash and config.config_type_args)
+    from .config import deployments_of
+    return any(d.csr_registry_code_hash and d.config_type_args for d in deployments_of(config))
 
 
 def _stake_status(store, runner) -> str:

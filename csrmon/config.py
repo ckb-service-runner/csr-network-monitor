@@ -11,6 +11,30 @@ class ConfigError(Exception):
 A7_REGISTRY_HASH = "0x47fee83ea91eabdfc8827045f63fe051b8fee5c05b9280a35f42f2e3597d3f36"
 
 
+# The values of one CSR deployment (its monitor config cell and registry), as `[[deployments]]` entries
+# or, for a single deployment, as top-level keys of the same names.
+DEPLOYMENT_KEYS = ("config_type_args", "config_type_code_hash", "config_type_hash_type",
+                   "config_type_dep_tx", "config_type_dep_index", "csr_registry_code_hash",
+                   "csr_registry_hash_type")
+
+
+@dataclass
+class Deployment:
+    """One CSR deployment on this network: the config cell whose clock the monitor keeps current, and the
+    registry whose cells it scans and for which it signs attestations. During a contract redeploy two
+    deployments share the network (and the monitor key) until the old one is retired."""
+    name: str
+    config_type_args: str = ""
+    config_type_code_hash: str = ""
+    config_type_hash_type: str = "data2"
+    config_type_dep_tx: str = ""
+    config_type_dep_index: int = 0
+    csr_registry_code_hash: str = ""
+    csr_registry_hash_type: str = "data2"
+    # signs POST /v1/attest requests that name no registry_type_hash (every runner up to 0.7.1)
+    attest_default: bool = False
+
+
 @dataclass
 class Config:
     network: str
@@ -85,6 +109,8 @@ class Config:
     attest_min_ok_24h: int = 1
     attest_cache_s: int = 3600
     attest_max_clock_age_s: int = 10800
+    # [[deployments]]; empty = one deployment from the top-level keys (see deployments_of)
+    deployments: list = field(default_factory=list)
 
 
 _REQUIRED = {"network", "public_url", "db_path", "key_path"}
@@ -125,6 +151,8 @@ def _check_type(name, value, default):
         ok = isinstance(value, int) and not isinstance(value, bool)
     elif isinstance(default, str):
         ok = isinstance(value, str)
+    elif name == "deployments":
+        ok = isinstance(value, list) and all(isinstance(v, dict) for v in value)
     elif isinstance(default, list):
         ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
     else:
@@ -198,10 +226,14 @@ def load_config(path) -> Config:
             raise ConfigError("'p2p_public_address' must be a multiaddr ending in /p2p/<node id>")
 
     for k in ("config_type_args", "config_type_code_hash", "config_type_dep_tx"):
-        a = getattr(cfg, k)
-        if a and not (a.startswith("0x") and len(a) == 66
-                      and all(c in "0123456789abcdefABCDEF" for c in a[2:])):
+        if not _hex32_or_empty(getattr(cfg, k)):
             raise ConfigError(f"{k!r} must be empty or 32 bytes hex (0x...)")
+    if cfg.deployments:
+        both = [k for k in DEPLOYMENT_KEYS if k in raw]
+        if both:
+            raise ConfigError(f"{', '.join(both)} set at the top level and [[deployments]] given: put"
+                              " every deployment in [[deployments]]")
+        cfg.deployments = _load_deployments(cfg.deployments)
 
     try:
         u = urlparse(cfg.node_rpc)
@@ -222,13 +254,67 @@ def load_config(path) -> Config:
     return cfg
 
 
+def _hex32_or_empty(a) -> bool:
+    return not a or (a.startswith("0x") and len(a) == 66
+                     and all(c in "0123456789abcdefABCDEF" for c in a[2:]))
+
+
+def _load_deployments(entries) -> list:
+    known = {f.name: f for f in fields(Deployment)}
+    defaults = Deployment("")
+    out = []
+    for i, e in enumerate(entries):
+        where = f"[[deployments]] #{i + 1}"
+        for k, v in e.items():
+            if k not in known:
+                raise ConfigError(f"{where}: unknown key {k!r}")
+            _check_type(k, v, getattr(defaults, k))
+        if not e.get("name"):
+            raise ConfigError(f"{where}: 'name' is required")
+        d = Deployment(**e)
+        where = f"[[deployments]] {d.name!r}"
+        for k in ("config_type_args", "config_type_code_hash", "config_type_dep_tx"):
+            if not getattr(d, k):
+                raise ConfigError(f"{where}: {k!r} is required")
+        for k in ("config_type_args", "config_type_code_hash", "config_type_dep_tx",
+                  "csr_registry_code_hash"):
+            if not _hex32_or_empty(getattr(d, k)):
+                raise ConfigError(f"{where}: {k!r} must be 32 bytes hex (0x...)")
+        for k in ("config_type_hash_type", "csr_registry_hash_type"):
+            if getattr(d, k) not in _HASH_TYPES:
+                raise ConfigError(f"{where}: {k!r} must be one of {_HASH_TYPES}")
+        if not 0 <= d.config_type_dep_index <= 0xFFFFFFFF:
+            raise ConfigError(f"{where}: 'config_type_dep_index' is out of range")
+        out.append(d)
+    for k in ("name", "config_type_args"):
+        vals = [getattr(d, k).lower() for d in out]
+        if len(set(vals)) != len(vals):
+            raise ConfigError(f"[[deployments]]: two entries with the same {k!r}")
+    if sum(d.attest_default for d in out) > 1:
+        raise ConfigError("[[deployments]]: at most one entry may set attest_default = true")
+    if out and not any(d.attest_default for d in out):
+        out[0].attest_default = True
+    return out
+
+
+def deployments_of(config) -> list:
+    """Every deployment of the config: the `[[deployments]]` entries, else one deployment named "default"
+    from the top-level keys (possibly not configured: see configcell.configured)."""
+    ds = getattr(config, "deployments", None)
+    if ds:
+        return list(ds)
+    return [Deployment("default", attest_default=True,
+                       **{k: getattr(config, k) for k in DEPLOYMENT_KEYS})]
+
+
 def config_warnings(config) -> list:
     """Sentences about settings that silently disable or weaken a duty of the monitor."""
     out = []
-    if not config.csr_registry_code_hash or not config.config_type_args:
+    ds = deployments_of(config)
+    if not any(d.csr_registry_code_hash and d.config_type_args for d in ds):
         out.append("no registry scan: csr_registry_code_hash and config_type_args must both be"
                    " set, otherwise registrations, stakes and attestations are not available.")
-    if config.csr_registry_code_hash.lower() == A7_REGISTRY_HASH:
+    if any(d.csr_registry_code_hash.lower() == A7_REGISTRY_HASH for d in ds):
         out.append("csr_registry_code_hash is the old A7 registry; the current A8 registry hash"
                    " is in the runner repository (deployments/testnet.json).")
     if not config.second_tip_source:
