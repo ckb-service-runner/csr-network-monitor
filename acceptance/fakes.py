@@ -63,6 +63,10 @@ class FakeChain:
         self._check()
         return self.tip_number, self.block_hash(self.tip_number)
 
+    def tip_header(self):
+        self._check()
+        return self.header(self.tip_number)
+
     def block_hash(self, number):
         self._check()
         if number < 0 or number > self.tip_number:

@@ -130,9 +130,12 @@ class ConfigCellWriter:
         parsed = self._parse(cell)
         if parsed["monitor_pubkey"] != to_hex(self.pubkey):
             raise ConfigCellError("config cell holds another monitor pubkey")
-        tip, _ = self.chain.tip()
-        header = self.chain.header(tip)
-        if header is None:
+        # csr-config-type 0.7.1: a larger clock needs a header dep with clock_ms <= its timestamp
+        # + 10 min. The clock is the timestamp of the very header that goes into header_deps (one
+        # get_tip_header call, so the two cannot differ), never ahead of it. The older contract
+        # ignores header deps, so the same transaction serves both.
+        header = self.chain.tip_header()
+        if not header or not header.get("hash"):
             raise ConfigCellError("tip header unavailable")
         clock_ms = header["timestamp_ms"]
         self._note_spare(cell)
@@ -157,7 +160,7 @@ class ConfigCellWriter:
                           {"out_point": {"tx_hash": c.config_type_dep_tx,
                                          "index": hex(c.config_type_dep_index)},
                            "dep_type": "code"}],
-            "header_deps": [],
+            "header_deps": [header["hash"]],
             "inputs": [{"since": "0x0", "previous_output": cell["out_point"]}],
             "outputs": [out],
             "outputs_data": [to_hex(data)],
