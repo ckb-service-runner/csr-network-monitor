@@ -205,7 +205,7 @@ def attest_env(tmp_path, deps=(OLD, NEW)):
 
 def test_attest_default_and_named_registry(tmp_path):
     c, st, fc, att = attest_env(tmp_path)
-    # a request without registry_type_hash (every runner up to 0.7.1): the default deployment
+    # a request without registry_type_hash (runners up to 0.7.0): the default deployment
     status, body = att.handle_attest(attest_body(1, "QmA"), "ip", NOW)
     assert status == 200 and body["registry_type_hash"] == rhash(OLD)
     assert body["expiry_ms"] == NOW * 1000 + 7 * 86400000
@@ -246,6 +246,91 @@ def test_attest_old_deployment_alone(tmp_path):
     assert status == 200 and body["registry_type_hash"] == rhash(OLD)
     new = {**attest_body(1, "QmA"), "registry_type_hash": rhash(NEW)}
     assert att.handle_attest(new, "ip", NOW) == (400, {"error": "unknown_registry"})
+
+
+def test_attest_field_matches_new(tmp_path):
+    _, _, _, att = attest_env(tmp_path)
+    status, body = att.handle_attest({**attest_body(1, "QmA"), "registry_type_hash": rhash(NEW)}, "ip", NOW)
+    assert status == 200 and body["registry_type_hash"] == rhash(NEW)
+    assert body["expiry_ms"] == NOW * 1000 + 5000 + 7 * 86400000      # the new config cell's clock
+    assert csrchain.verify_attestation_v2(body, to_hex(MON_PK_B))
+
+
+def test_attest_field_matches_old(tmp_path):
+    """Naming the old registry gets it even when the new deployment is the default."""
+    _, _, _, att = attest_env(tmp_path, deps=(OLD, {**NEW, "attest_default": True}))
+    status, body = att.handle_attest({**attest_body(1, "QmA"), "registry_type_hash": rhash(OLD)}, "ip", NOW)
+    assert status == 200 and body["registry_type_hash"] == rhash(OLD)
+    assert body["expiry_ms"] == NOW * 1000 + 7 * 86400000             # the old config cell's clock
+    assert csrchain.verify_attestation_v2(body, to_hex(MON_PK_B))
+
+
+def test_attest_field_absent_uses_default(tmp_path):
+    for deps, want in (((OLD, NEW), OLD), (({**OLD, "attest_default": True}, NEW), OLD),
+                       ((OLD, {**NEW, "attest_default": True}), NEW)):
+        sub = tmp_path / want["name"] / str(len(deps[0]))
+        sub.mkdir(parents=True, exist_ok=True)
+        _, _, _, att = attest_env(sub, deps=deps)
+        body = attest_body(1, "QmA")
+        assert "registry_type_hash" not in body
+        status, reply = att.handle_attest(body, "ip", NOW)
+        assert status == 200 and reply["registry_type_hash"] == rhash(want)
+
+
+def test_attest_unknown_registry_touches_nothing(tmp_path):
+    """Refused before any chain read; nothing signed, cached or sent; also with the chain down."""
+    _, st, fc, att = attest_env(tmp_path)
+    unknown = {**attest_body(1, "QmA"), "registry_type_hash": "0x" + "77" * 32}
+    assert att.handle_attest(unknown, "ip", NOW) == (400, {"error": "unknown_registry"})
+    assert fc.live_calls == [] and fc.sent == []
+    assert st.last_issued("QmA", attest_body(1, "QmA")["service_pubkey"]) is None
+    fc.fail = True
+    assert att.handle_attest(unknown, "ip", NOW) == (400, {"error": "unknown_registry"})
+
+
+def test_attest_field_does_not_bypass_checks(tmp_path):
+    """A valid registry_type_hash is only a claim: every other check still applies."""
+    c, st, fc, att = attest_env(tmp_path)
+    claim = {"registry_type_hash": rhash(NEW)}
+    # not an eligible runner
+    assert att.handle_attest({**attest_body(2, "QmB"), **claim}, "ip", NOW) == (403, {"error": "not_eligible"})
+    # wrong network, bad binding signature
+    assert att.handle_attest({**attest_body(1, "QmA", network="mainnet"), **claim}, "ip", NOW) == \
+        (400, {"error": "wrong_network"})
+    forged = {**attest_body(1, "QmA"), **claim, "binding_sig": attest_body(2, "QmA")["binding_sig"]}
+    assert att.handle_attest(forged, "ip", NOW)[0] == 401
+    # stake not deposited
+    fc.live[STAKE_OK] = {"cell": None, "status": "dead"}
+    status, body = att.handle_attest({**attest_body(1, "QmA"), **claim}, "ip", NOW)
+    assert status == 403 and body["error"] == "stake_invalid"
+    # chain down: no attestation
+    fc.live[STAKE_OK] = dao_live(1, 10_000)
+    fc.fail = True
+    assert att.handle_attest({**attest_body(1, "QmA"), **claim}, "ip", NOW) == \
+        (503, {"error": "chain_unavailable"})
+    assert st.last_issued("QmA", attest_body(1, "QmA")["service_pubkey"]) is None
+
+
+def test_attest_transition_both_runner_versions(tmp_path):
+    """attest_default = the old deployment: a 0.7.0 runner (no field) and a 0.7.1 runner (field = new
+    registry type hash) both get attestations that the registry they register in accepts, and the
+    other registry does not."""
+    _, _, _, att = attest_env(tmp_path, deps=({**OLD, "attest_default": True}, NEW))
+    eligible_runner(att.store, 2, "QmB")
+    # each runner needs its own stake (one deposit, one registration)
+    stake_b = "0x" + "5f" * 32 + ":1"
+    att.writer.chain.live[stake_b] = dao_live(2, 10_000)
+    s70, a70 = att.handle_attest(attest_body(1, "QmA"), "ip", NOW)
+    s71, a71 = att.handle_attest({**attest_body(2, "QmB"), "stake": stake_b,
+                                   "registry_type_hash": rhash(NEW)}, "ip", NOW)
+    assert (s70, s71) == (200, 200)
+    assert a70["registry_type_hash"] == rhash(OLD) and a71["registry_type_hash"] == rhash(NEW)
+    for a, own, other in ((a70, OLD, NEW), (a71, NEW, OLD)):
+        assert csrchain.verify_attestation_v2(a, to_hex(MON_PK_B))
+        reg = {"peer_id": a["peer_id"], "service_pubkey": a["service_pubkey"], "network": a["network_id"],
+               "expiry_ms": a["expiry_ms"], "stake": a["stake"], "attestation_sig": a["signature"]}
+        assert csrchain.verify_registry_v3(reg, MON_PK_B, rhash(own))
+        assert not csrchain.verify_registry_v3(reg, MON_PK_B, rhash(other))
 
 
 # ---------- registry scan ----------

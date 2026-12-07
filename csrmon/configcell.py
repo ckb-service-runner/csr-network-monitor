@@ -315,7 +315,7 @@ class Attester:
         if not isinstance(body, dict) or not all(isinstance(body.get(k), str) for k in keys):
             return 400, {"error": "bad_request"}
         peer, svc, sig, network, stake_op = (body[k] for k in keys)
-        # Optional (D50): the registry the runner registers in. Runners up to 0.7.1 send none and get
+        # Optional (D50): the registry the runner registers in. Runners up to 0.7.0 send none and get
         # the attestation default deployment.
         want = body.get("registry_type_hash")
         if want is not None and not (isinstance(want, str) and len(want) == 66

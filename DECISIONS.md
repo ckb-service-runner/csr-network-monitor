@@ -328,7 +328,10 @@ Full list in the runner repository, `docs/decisions.md`. For the monitor:
   keys stay valid as one deployment named `default`, both together are refused. Each config cell is updated on its
   own (one failing does not hold up the other), every registry is scanned and merged; one stake may back the same
   peer once per deployment (a runner moving over), never another peer.
-- Attestations: runners up to 0.7.1 send no registry in `POST /v1/attest` and refuse an attestation for another
-  registry. The request may now name `registry_type_hash`; without it the attestation default deployment signs.
-  Until runners send it, one deployment's runners cannot get attestations (see the release notes of this change).
+- Attestations: runners up to 0.7.0 send no registry in `POST /v1/attest` and refuse an attestation for another
+  registry. The request may now name `registry_type_hash` (runners from 0.7.1 send it); without it the attestation
+  default deployment signs. The field is an untrusted claim: it only selects one of the configured registries, an
+  unknown one is refused before any chain read, and every other check applies. With `attest_default` on the old
+  deployment, 0.7.0 runners (old registry) and 0.7.1 runners (new registry) both get attestations during the
+  transition; once the 0.7.0 runners are gone, the old deployment is retired.
 

@@ -31,7 +31,7 @@ class Deployment:
     config_type_dep_index: int = 0
     csr_registry_code_hash: str = ""
     csr_registry_hash_type: str = "data2"
-    # signs POST /v1/attest requests that name no registry_type_hash (every runner up to 0.7.1)
+    # signs POST /v1/attest requests that name no registry_type_hash (runners up to 0.7.0)
     attest_default: bool = False
 
 
