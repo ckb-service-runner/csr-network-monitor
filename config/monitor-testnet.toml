@@ -56,6 +56,8 @@ attest_cache_s = 3600          # re-issue the same attestation within this time
 # config_type_dep_index = 0
 # csr_registry_code_hash = "0x<TESTNET_CSR_REGISTRY_CODE_HASH>"
 # stat_cell_sighash_dep_tx = "0xf8de3bb47d055cdf460d93a2a6e1b05f7432f9777c8c474abf4eec1d4aee5d37"
+# Two deployments at once (D50, CSR 0.7.1 redeploy): drop the top-level config_type_* / csr_registry_* keys and
+# put one [[deployments]] table per deployment at the END of this file (see the example at the bottom).
 
 # --- geolocation (DB-IP Lite CSV; GeoLite2 must be converted to the same columns) ---
 # geo_country_csv = "/var/lib/csr-network-monitor/geo/dbip-country-lite.csv"
@@ -103,3 +105,21 @@ stat_cell_enabled = false
 # stat_cell_sighash_hash_type = "type"
 # stat_cell_sighash_dep_tx = "0xf8de3bb47d055cdf460d93a2a6e1b05f7432f9777c8c474abf4eec1d4aee5d37"
 # stat_cell_sighash_dep_index = 0
+
+# --- several deployments (D50); must stay at the end of the file ---
+# [[deployments]]
+# name = "0.7.0"
+# config_type_args = "0x<OLD_CONFIG_TYPE_ARGS>"
+# config_type_code_hash = "0x<OLD_CSR_CONFIG_TYPE_CODE_HASH>"
+# config_type_dep_tx = "0x<OLD_CSR_CONFIG_TYPE_DEP_TX>"
+# config_type_dep_index = 0
+# csr_registry_code_hash = "0x<OLD_CSR_REGISTRY_CODE_HASH>"
+# attest_default = true          # requests without registry_type_hash (runners up to 0.7.1)
+#
+# [[deployments]]
+# name = "0.7.1"
+# config_type_args = "0x<NEW_CONFIG_TYPE_ARGS>"
+# config_type_code_hash = "0x<NEW_CSR_CONFIG_TYPE_CODE_HASH>"
+# config_type_dep_tx = "0x<NEW_CSR_CONFIG_TYPE_DEP_TX>"
+# config_type_dep_index = 0
+# csr_registry_code_hash = "0x<NEW_CSR_REGISTRY_CODE_HASH>"
