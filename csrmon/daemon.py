@@ -50,9 +50,14 @@ class Daemon:
         if c.config_type_args and not c.config_type_code_hash:
             log.warning("config_type_args is set but config_type_code_hash is not: config cell,"
                         " registry scan and attestations are disabled")
-        if configcell.configured(c):
-            self.cell_writer = configcell.ConfigCellWriter(self.store, self.chain, c, self.secret)
-            self.attester = configcell.Attester(self.store, c, self.secret, self.cell_writer)
+        # one writer per deployment (D50); the attestation default deployment comes first
+        self.cell_writers = [configcell.ConfigCellWriter(self.store, self.chain, c, self.secret, d)
+                             for d in configcell.deployments(c)]
+        if self.cell_writers:
+            self.cell_writer = self.cell_writers[0]
+            self.attester = configcell.Attester(self.store, c, self.secret, self.cell_writers)
+            log.info("deployments: %s (attestation default: %s)",
+                     ", ".join(w.name for w in self.cell_writers), self.cell_writer.name)
         self.monitor_pubkey = crypto.pubkey_from_secret(self.secret)
         self.api = Api(self.store, c, self.secret, prober=self.prober, chain=self.chain,
                        attester=self.attester, cross=self.cross)
@@ -70,9 +75,18 @@ class Daemon:
             log.info("registry: %d valid, %d invalid", r["valid"], r["invalid"])
 
     def _clock(self, now):
-        if (self.cell_writer is not None and self.config.stat_cell_sighash_dep_tx
-                and self.config.config_type_dep_tx):
-            self.cell_writer.update_clock()
+        """Every deployment's config cell; one failing does not hold up the others."""
+        if not self.config.stat_cell_sighash_dep_tx:
+            return
+        for w in self.cell_writers:
+            if not w.d.config_type_dep_tx:
+                continue
+            try:
+                h = w.update_clock()
+                if h:
+                    log.info("config clock of deployment %s updated: %s", w.name, h)
+            except Exception:
+                log.exception("config clock of deployment %s failed", w.name)
 
     def _discovery_loop(self):
         while not self._stop.is_set():

@@ -237,6 +237,7 @@ class Api:
                 return None
         clock_ms = meta_int("clock_ms")
         spare = meta_int("config_cell_spare_shannons")
+        d = configcell.default_deployment(self.config)
         return {"registry_last_scan_at": meta_int("registry_last_scan_at"),
                 "clock_ms": clock_ms,
                 "clock_age_s": None if clock_ms is None else int(now - clock_ms / 1000),
@@ -247,10 +248,24 @@ class Api:
                 "public_url": self.config.public_url, "tip": tip,
                 "paused": bool(getattr(self.prober, "paused", False)),
                 "stat_cell_type_hash": self.store.get_meta("stat_cell_type_hash"),
-                "csr_config_type_hash": configcell.config_hash_of(self.config),
-                "csr_registry_type_hash": configcell.registry_hash_of(self.config),
-                "csr_registry_code_hash": self.config.csr_registry_code_hash or None,
+                # the attestation default deployment; every deployment in `deployments` (D50)
+                "csr_config_type_hash": None if d is None else configcell.config_hash_of(d),
+                "csr_registry_type_hash": None if d is None else configcell.registry_hash_of(d),
+                "csr_registry_code_hash": (d.csr_registry_code_hash or None) if d else None,
+                "deployments": [self._deployment_info(x, meta_int, now)
+                                for x in configcell.deployments(self.config)],
                 "p2p_address": self.config.p2p_public_address or None}
+
+    def _deployment_info(self, d, meta_int, now):
+        clock_ms = meta_int(f"deployment.{d.name}.clock_ms")
+        spare = meta_int(f"deployment.{d.name}.config_cell_spare_shannons")
+        return {"name": d.name, "attest_default": bool(d.attest_default),
+                "csr_config_type_hash": configcell.config_hash_of(d),
+                "csr_registry_type_hash": configcell.registry_hash_of(d),
+                "csr_registry_code_hash": d.csr_registry_code_hash or None,
+                "clock_ms": clock_ms,
+                "clock_age_s": None if clock_ms is None else int(now - clock_ms / 1000),
+                "config_cell_spare_ckb": None if spare is None else spare // 10**8}
 
     def _runners(self, query, today):
         limit = 50

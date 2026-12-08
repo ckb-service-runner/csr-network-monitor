@@ -51,6 +51,15 @@ class RpcChain:
         except (KeyError, TypeError, ValueError):
             raise RpcError("get_tip_header: malformed header") from None
 
+    def tip_header(self):
+        """The tip header in one call: `{"number", "hash", "timestamp_ms"}`."""
+        h = self.call("get_tip_header", [])
+        try:
+            return {"number": int(h["number"], 16), "hash": h["hash"],
+                    "timestamp_ms": int(h["timestamp"], 16)}
+        except (KeyError, TypeError, ValueError):
+            raise RpcError("get_tip_header: malformed header") from None
+
     def block_hash(self, number):
         return self.call("get_block_hash", [hex(number)])
 

@@ -5,7 +5,7 @@ import os
 import sys
 import time
 
-from . import crypto, keys
+from . import crypto, keys, scoring
 from .config import ConfigError, config_warnings, load_config
 from .hashing import blake160, to_hex
 
@@ -55,8 +55,7 @@ def main(argv=None) -> int:
                 print(f"warning: {w}", file=sys.stderr)
             # D41: since D29 the epoch leaves hold every ranked runner and mark staked ones with
             # FLAG_STAKED, so a stat cell is meaningful without the registry (e.g. mainnet before 1.x).
-            if config.stat_cell_enabled and (not config.csr_registry_code_hash
-                                             or not config.config_type_args):
+            if config.stat_cell_enabled and not scoring.stake_required(config):
                 print("warning: stat cell without registry: no epoch leaf carries FLAG_STAKED",
                       file=sys.stderr)
             print("ok")

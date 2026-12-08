@@ -315,3 +315,23 @@ Full list in the runner repository, `docs/decisions.md`. For the monitor:
   attestation (version-neutral wording), privacy link. No SignPath links on the site.
 - The privacy policy (`/privacypolicy`) and the new description stay. To reapply, restore the D48 section
   (commit `fe09e1d`) with the "applying" wording.
+
+## D50 – header dep for the config clock, several deployments per network (7 Dec 2026, CSR 0.7.1)
+
+- CSR 0.7.1's `csr-config-type` needs a header dep on creation and on every larger `clock_ms`, with
+  `clock_ms ≤ header timestamp + 600,000 ms`; the lock can no longer change and the cell cannot be destroyed. The
+  clock update now puts the tip header (one `get_tip_header` call: hash and timestamp) in `header_deps` and sets
+  `clock_ms` to its timestamp (never ahead, only forward). The 0.7.0 contract ignores header deps, so one code path
+  serves both. The monitor never creates a config cell (`csr-dev deploy-contracts` does).
+- After the 0.7.1 testnet redeploy two deployments (config cell + registry) share testnet until the old one is
+  retired. Config: `[[deployments]]` (name, `config_type_*`, `csr_registry_*`, `attest_default`); the top-level
+  keys stay valid as one deployment named `default`, both together are refused. Each config cell is updated on its
+  own (one failing does not hold up the other), every registry is scanned and merged; one stake may back the same
+  peer once per deployment (a runner moving over), never another peer.
+- Attestations: runners up to 0.7.0 send no registry in `POST /v1/attest` and refuse an attestation for another
+  registry. The request may now name `registry_type_hash` (runners from 0.7.1 send it); without it the attestation
+  default deployment signs. The field is an untrusted claim: it only selects one of the configured registries, an
+  unknown one is refused before any chain read, and every other check applies. With `attest_default` on the old
+  deployment, 0.7.0 runners (old registry) and 0.7.1 runners (new registry) both get attestations during the
+  transition; once the 0.7.0 runners are gone, the old deployment is retired.
+
